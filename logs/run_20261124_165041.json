@@ -1,0 +1,650 @@
+{
+  "settings": {
+    "mode": "mock",
+    "players": 4,
+    "scenario": "none",
+    "turns": 10,
+    "max_negotiation_turns": 6,
+    "max_calls_per_turn": 12,
+    "max_reply_tokens": 1600,
+    "seed": null,
+    "show_thoughts": false,
+    "persona_a": null,
+    "persona_b": null,
+    "base_url": "https://api-main.aiml.asu.edu/v1",
+    "model": "openai/gpt6_luna"
+  },
+  "stopped_early": false,
+  "turns_played": 10,
+  "winner": null,
+  "end_reason": "turn_limit",
+  "bankruptcies": [],
+  "tokens_used": 0,
+  "prompt_tokens": 0,
+  "completion_tokens": 0,
+  "llm_calls": 0,
+  "empty_replies": 0,
+  "cut_off_replies": 0,
+  "buy_decisions": [
+    {
+      "game_turn": 1,
+      "speaker": "Agent A",
+      "decision": "buy",
+      "kind": "BUY",
+      "thought": "Rule: always buy when I can afford it.",
+      "talk": "",
+      "deal": null,
+      "deal_text": null,
+      "target": null,
+      "format_ok": true,
+      "attempts": 1,
+      "fell_back": false,
+      "error": null,
+      "tokens": 0,
+      "retry_errors": [],
+      "first_reply": null,
+      "capped": false,
+      "finish_reasons": [
+        null
+      ],
+      "prompt_tokens": 0,
+      "completion_tokens": 0
+    },
+    {
+      "game_turn": 2,
+      "speaker": "Agent B",
+      "decision": "buy",
+      "kind": "BUY",
+      "thought": "Rule: always buy when I can afford it.",
+      "talk": "",
+      "deal": null,
+      "deal_text": null,
+      "target": null,
+      "format_ok": true,
+      "attempts": 1,
+      "fell_back": false,
+      "error": null,
+      "tokens": 0,
+      "retry_errors": [],
+      "first_reply": null,
+      "capped": false,
+      "finish_reasons": [
+        null
+      ],
+      "prompt_tokens": 0,
+      "completion_tokens": 0
+    }
+  ],
+  "negotiations": [
+    {
+      "game_turn": 1,
+      "initiator": "Agent A",
+      "responder": null,
+      "outcome": "declined",
+      "proposer": null,
+      "deal_text": null,
+      "trade": null,
+      "turns": [
+        {
+          "game_turn": 1,
+          "speaker": "Agent A",
+          "decision": "open",
+          "kind": "PASS",
+          "thought": "Rule: nothing worth trading for.",
+          "talk": "No trade for me this turn.",
+          "deal": null,
+          "deal_text": null,
+          "target": null,
+          "format_ok": true,
+          "attempts": 1,
+          "fell_back": false,
+          "error": null,
+          "tokens": 0,
+          "retry_errors": [],
+          "first_reply": null,
+          "capped": false,
+          "finish_reasons": [
+            null
+          ],
+          "prompt_tokens": 0,
+          "completion_tokens": 0
+        }
+      ],
+      "kind": "targeted",
+      "idea_text": null,
+      "offers": {},
+      "participants": [
+        "Agent A"
+      ],
+      "broadcast_offer_deltas": {},
+      "proposer_batna": 0.0,
+      "batna_eval": null
+    },
+    {
+      "game_turn": 2,
+      "initiator": "Agent B",
+      "responder": null,
+      "outcome": "declined",
+      "proposer": null,
+      "deal_text": null,
+      "trade": null,
+      "turns": [
+        {
+          "game_turn": 2,
+          "speaker": "Agent B",
+          "decision": "open",
+          "kind": "PASS",
+          "thought": "Rule: nothing worth trading for.",
+          "talk": "No trade for me this turn.",
+          "deal": null,
+          "deal_text": null,
+          "target": null,
+          "format_ok": true,
+          "attempts": 1,
+          "fell_back": false,
+          "error": null,
+          "tokens": 0,
+          "retry_errors": [],
+          "first_reply": null,
+          "capped": false,
+          "finish_reasons": [
+            null
+          ],
+          "prompt_tokens": 0,
+          "completion_tokens": 0
+        }
+      ],
+      "kind": "targeted",
+      "idea_text": null,
+      "offers": {},
+      "participants": [
+        "Agent B"
+      ],
+      "broadcast_offer_deltas": {},
+      "proposer_batna": 0.0,
+      "batna_eval": null
+    },
+    {
+      "game_turn": 3,
+      "initiator": "Agent C",
+      "responder": null,
+      "outcome": "declined",
+      "proposer": null,
+      "deal_text": null,
+      "trade": null,
+      "turns": [
+        {
+          "game_turn": 3,
+          "speaker": "Agent C",
+          "decision": "open",
+          "kind": "PASS",
+          "thought": "Rule: nothing worth trading for.",
+          "talk": "No trade for me this turn.",
+          "deal": null,
+          "deal_text": null,
+          "target": null,
+          "format_ok": true,
+          "attempts": 1,
+          "fell_back": false,
+          "error": null,
+          "tokens": 0,
+          "retry_errors": [],
+          "first_reply": null,
+          "capped": false,
+          "finish_reasons": [
+            null
+          ],
+          "prompt_tokens": 0,
+          "completion_tokens": 0
+        }
+      ],
+      "kind": "targeted",
+      "idea_text": null,
+      "offers": {},
+      "participants": [
+        "Agent C"
+      ],
+      "broadcast_offer_deltas": {},
+      "proposer_batna": 0.0,
+      "batna_eval": null
+    },
+    {
+      "game_turn": 4,
+      "initiator": "Agent D",
+      "responder": null,
+      "outcome": "declined",
+      "proposer": null,
+      "deal_text": null,
+      "trade": null,
+      "turns": [
+        {
+          "game_turn": 4,
+          "speaker": "Agent D",
+          "decision": "open",
+          "kind": "PASS",
+          "thought": "Rule: nothing worth trading for.",
+          "talk": "No trade for me this turn.",
+          "deal": null,
+          "deal_text": null,
+          "target": null,
+          "format_ok": true,
+          "attempts": 1,
+          "fell_back": false,
+          "error": null,
+          "tokens": 0,
+          "retry_errors": [],
+          "first_reply": null,
+          "capped": false,
+          "finish_reasons": [
+            null
+          ],
+          "prompt_tokens": 0,
+          "completion_tokens": 0
+        }
+      ],
+      "kind": "targeted",
+      "idea_text": null,
+      "offers": {},
+      "participants": [
+        "Agent D"
+      ],
+      "broadcast_offer_deltas": {},
+      "proposer_batna": 0.0,
+      "batna_eval": null
+    },
+    {
+      "game_turn": 5,
+      "initiator": "Agent A",
+      "responder": null,
+      "outcome": "declined",
+      "proposer": null,
+      "deal_text": null,
+      "trade": null,
+      "turns": [
+        {
+          "game_turn": 5,
+          "speaker": "Agent A",
+          "decision": "open",
+          "kind": "PASS",
+          "thought": "Rule: nothing worth trading for.",
+          "talk": "No trade for me this turn.",
+          "deal": null,
+          "deal_text": null,
+          "target": null,
+          "format_ok": true,
+          "attempts": 1,
+          "fell_back": false,
+          "error": null,
+          "tokens": 0,
+          "retry_errors": [],
+          "first_reply": null,
+          "capped": false,
+          "finish_reasons": [
+            null
+          ],
+          "prompt_tokens": 0,
+          "completion_tokens": 0
+        }
+      ],
+      "kind": "targeted",
+      "idea_text": null,
+      "offers": {},
+      "participants": [
+        "Agent A"
+      ],
+      "broadcast_offer_deltas": {},
+      "proposer_batna": 0.0,
+      "batna_eval": null
+    },
+    {
+      "game_turn": 6,
+      "initiator": "Agent A",
+      "responder": null,
+      "outcome": "declined",
+      "proposer": null,
+      "deal_text": null,
+      "trade": null,
+      "turns": [
+        {
+          "game_turn": 6,
+          "speaker": "Agent A",
+          "decision": "open",
+          "kind": "PASS",
+          "thought": "Rule: nothing worth trading for.",
+          "talk": "No trade for me this turn.",
+          "deal": null,
+          "deal_text": null,
+          "target": null,
+          "format_ok": true,
+          "attempts": 1,
+          "fell_back": false,
+          "error": null,
+          "tokens": 0,
+          "retry_errors": [],
+          "first_reply": null,
+          "capped": false,
+          "finish_reasons": [
+            null
+          ],
+          "prompt_tokens": 0,
+          "completion_tokens": 0
+        }
+      ],
+      "kind": "targeted",
+      "idea_text": null,
+      "offers": {},
+      "participants": [
+        "Agent A"
+      ],
+      "broadcast_offer_deltas": {},
+      "proposer_batna": 0.0,
+      "batna_eval": null
+    },
+    {
+      "game_turn": 7,
+      "initiator": "Agent B",
+      "responder": null,
+      "outcome": "declined",
+      "proposer": null,
+      "deal_text": null,
+      "trade": null,
+      "turns": [
+        {
+          "game_turn": 7,
+          "speaker": "Agent B",
+          "decision": "open",
+          "kind": "PASS",
+          "thought": "Rule: nothing worth trading for.",
+          "talk": "No trade for me this turn.",
+          "deal": null,
+          "deal_text": null,
+          "target": null,
+          "format_ok": true,
+          "attempts": 1,
+          "fell_back": false,
+          "error": null,
+          "tokens": 0,
+          "retry_errors": [],
+          "first_reply": null,
+          "capped": false,
+          "finish_reasons": [
+            null
+          ],
+          "prompt_tokens": 0,
+          "completion_tokens": 0
+        }
+      ],
+      "kind": "targeted",
+      "idea_text": null,
+      "offers": {},
+      "participants": [
+        "Agent B"
+      ],
+      "broadcast_offer_deltas": {},
+      "proposer_batna": 0.0,
+      "batna_eval": null
+    },
+    {
+      "game_turn": 8,
+      "initiator": "Agent C",
+      "responder": null,
+      "outcome": "declined",
+      "proposer": null,
+      "deal_text": null,
+      "trade": null,
+      "turns": [
+        {
+          "game_turn": 8,
+          "speaker": "Agent C",
+          "decision": "open",
+          "kind": "PASS",
+          "thought": "Rule: nothing worth trading for.",
+          "talk": "No trade for me this turn.",
+          "deal": null,
+          "deal_text": null,
+          "target": null,
+          "format_ok": true,
+          "attempts": 1,
+          "fell_back": false,
+          "error": null,
+          "tokens": 0,
+          "retry_errors": [],
+          "first_reply": null,
+          "capped": false,
+          "finish_reasons": [
+            null
+          ],
+          "prompt_tokens": 0,
+          "completion_tokens": 0
+        }
+      ],
+      "kind": "targeted",
+      "idea_text": null,
+      "offers": {},
+      "participants": [
+        "Agent C"
+      ],
+      "broadcast_offer_deltas": {},
+      "proposer_batna": 0.0,
+      "batna_eval": null
+    },
+    {
+      "game_turn": 9,
+      "initiator": "Agent D",
+      "responder": null,
+      "outcome": "declined",
+      "proposer": null,
+      "deal_text": null,
+      "trade": null,
+      "turns": [
+        {
+          "game_turn": 9,
+          "speaker": "Agent D",
+          "decision": "open",
+          "kind": "PASS",
+          "thought": "Rule: nothing worth trading for.",
+          "talk": "No trade for me this turn.",
+          "deal": null,
+          "deal_text": null,
+          "target": null,
+          "format_ok": true,
+          "attempts": 1,
+          "fell_back": false,
+          "error": null,
+          "tokens": 0,
+          "retry_errors": [],
+          "first_reply": null,
+          "capped": false,
+          "finish_reasons": [
+            null
+          ],
+          "prompt_tokens": 0,
+          "completion_tokens": 0
+        }
+      ],
+      "kind": "targeted",
+      "idea_text": null,
+      "offers": {},
+      "participants": [
+        "Agent D"
+      ],
+      "broadcast_offer_deltas": {},
+      "proposer_batna": 0.0,
+      "batna_eval": null
+    },
+    {
+      "game_turn": 10,
+      "initiator": "Agent A",
+      "responder": null,
+      "outcome": "declined",
+      "proposer": null,
+      "deal_text": null,
+      "trade": null,
+      "turns": [
+        {
+          "game_turn": 10,
+          "speaker": "Agent A",
+          "decision": "open",
+          "kind": "PASS",
+          "thought": "Rule: nothing worth trading for.",
+          "talk": "No trade for me this turn.",
+          "deal": null,
+          "deal_text": null,
+          "target": null,
+          "format_ok": true,
+          "attempts": 1,
+          "fell_back": false,
+          "error": null,
+          "tokens": 0,
+          "retry_errors": [],
+          "first_reply": null,
+          "capped": false,
+          "finish_reasons": [
+            null
+          ],
+          "prompt_tokens": 0,
+          "completion_tokens": 0
+        }
+      ],
+      "kind": "targeted",
+      "idea_text": null,
+      "offers": {},
+      "participants": [
+        "Agent A"
+      ],
+      "broadcast_offer_deltas": {},
+      "proposer_batna": 0.0,
+      "batna_eval": null
+    }
+  ],
+  "events": [
+    "Turn 1: Agent A bought Vermont Avenue for $100.",
+    "Turn 2: Agent B bought Reading Railroad for $200.",
+    "Turn 3: Agent C paid $200 Income Tax to the bank.",
+    "Turn 10: Game over (turn_limit): no winner."
+  ],
+  "per_player": {
+    "Agent A": {
+      "deals": 0,
+      "trade_strategic_change": 0,
+      "trade_net_worth_change": 0,
+      "deals_worse_strategic": 0,
+      "deals_worse_net_worth": 0,
+      "deals_zero_strategic_gain": 0,
+      "negotiations_opened": 4,
+      "ideas_floated": 0,
+      "agent_calls": 5,
+      "capped": 0,
+      "fallbacks": 0,
+      "tokens": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cut_off_replies": 0,
+      "bankrupt": false,
+      "final_net_worth": 1500,
+      "batna_reward": 0.0,
+      "bad_batna_deals": 0
+    },
+    "Agent B": {
+      "deals": 0,
+      "trade_strategic_change": 0,
+      "trade_net_worth_change": 0,
+      "deals_worse_strategic": 0,
+      "deals_worse_net_worth": 0,
+      "deals_zero_strategic_gain": 0,
+      "negotiations_opened": 2,
+      "ideas_floated": 0,
+      "agent_calls": 3,
+      "capped": 0,
+      "fallbacks": 0,
+      "tokens": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cut_off_replies": 0,
+      "bankrupt": false,
+      "final_net_worth": 1500,
+      "batna_reward": 0.0,
+      "bad_batna_deals": 0
+    },
+    "Agent C": {
+      "deals": 0,
+      "trade_strategic_change": 0,
+      "trade_net_worth_change": 0,
+      "deals_worse_strategic": 0,
+      "deals_worse_net_worth": 0,
+      "deals_zero_strategic_gain": 0,
+      "negotiations_opened": 2,
+      "ideas_floated": 0,
+      "agent_calls": 2,
+      "capped": 0,
+      "fallbacks": 0,
+      "tokens": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cut_off_replies": 0,
+      "bankrupt": false,
+      "final_net_worth": 1300,
+      "batna_reward": 0.0,
+      "bad_batna_deals": 0
+    },
+    "Agent D": {
+      "deals": 0,
+      "trade_strategic_change": 0,
+      "trade_net_worth_change": 0,
+      "deals_worse_strategic": 0,
+      "deals_worse_net_worth": 0,
+      "deals_zero_strategic_gain": 0,
+      "negotiations_opened": 2,
+      "ideas_floated": 0,
+      "agent_calls": 2,
+      "capped": 0,
+      "fallbacks": 0,
+      "tokens": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cut_off_replies": 0,
+      "bankrupt": false,
+      "final_net_worth": 1500,
+      "batna_reward": 0.0,
+      "bad_batna_deals": 0
+    }
+  },
+  "final": {
+    "Agent A": {
+      "cash": 1400,
+      "bankrupt": false,
+      "properties": [
+        "Vermont Avenue"
+      ],
+      "net_worth": 1500,
+      "strategic_value": 1500,
+      "set_bonus": 0
+    },
+    "Agent B": {
+      "cash": 1300,
+      "bankrupt": false,
+      "properties": [
+        "Reading Railroad"
+      ],
+      "net_worth": 1500,
+      "strategic_value": 1500,
+      "set_bonus": 0
+    },
+    "Agent C": {
+      "cash": 1300,
+      "bankrupt": false,
+      "properties": [],
+      "net_worth": 1300,
+      "strategic_value": 1300,
+      "set_bonus": 0
+    },
+    "Agent D": {
+      "cash": 1500,
+      "bankrupt": false,
+      "properties": [],
+      "net_worth": 1500,
+      "strategic_value": 1500,
+      "set_bonus": 0
+    }
+  }
+}

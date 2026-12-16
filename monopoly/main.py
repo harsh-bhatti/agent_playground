@@ -97,6 +97,8 @@ def per_player_stats(game):
             "cut_off_replies": 0,
             "bankrupt": p.isBankrupt,
             "final_net_worth": game.calculateEquity(p),
+            "batna_reward": 0.0,     # [BATNA-IMPL] cumulative BATNA threshold reward
+            "bad_batna_deals": 0,    # [BATNA-IMPL] deals penalized with -gamma
         }
         for p in game.players
     }
@@ -115,6 +117,13 @@ def per_player_stats(game):
                 s["deals_worse_strategic"] += strategic < 0
                 s["deals_worse_net_worth"] += worth < 0
                 s["deals_zero_strategic_gain"] += strategic == 0
+                # [BATNA-IMPL] Accumulate BATNA reward and count penalized deals
+                be = result.trade.get("batna_eval")
+                if be:
+                    r = be[f"{role}_reward"]
+                    s["batna_reward"] = round(s["batna_reward"] + r, 4)
+                    s["bad_batna_deals"] += r < 0
+
     for turn in [t for r in game.negotiationResults for t in r.turns] + game.decisionLog:
         s = stats[turn["speaker"]]
         s["agent_calls"] += turn["attempts"]
@@ -130,11 +139,12 @@ def per_player_stats(game):
 def print_player_table(stats):
     print("Per player (trades scored against not trading; worse = below 0, score/net worth):")
     print(f"  {'player':<10}{'deals':>6}{'score':>11}{'net worth':>11}{'worse s/n':>11}"
-          f"{'zero gain':>11}{'opened':>8}{'ideas':>7}{'calls':>7}{'capped':>8}{'tokens':>8}")
+          f"{'zero gain':>11}{'batna_R':>9}{'opened':>8}{'ideas':>7}{'calls':>7}{'capped':>8}{'tokens':>8}")
     for name, s in stats.items():
         worse = f"{s['deals_worse_strategic']}/{s['deals_worse_net_worth']}"
         print(f"  {name:<10}{s['deals']:>6}{s['trade_strategic_change']:>+11d}"
               f"{s['trade_net_worth_change']:>+11d}{worse:>11}{s['deals_zero_strategic_gain']:>11}"
+              f"{s['batna_reward']:>+9.2f}"
               f"{s['negotiations_opened']:>8}{s['ideas_floated']:>7}{s['agent_calls']:>7}"
               f"{s['capped']:>8}{s['tokens']:>8}")
 

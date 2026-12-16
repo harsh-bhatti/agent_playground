@@ -35,6 +35,9 @@ OPEN_ACTIONS = ("SUBMIT_DEAL", "FLOAT_IDEA", "PASS")
 RESPOND_ACTIONS = ("SUBMIT_DEAL", "ACCEPT_DEAL", "REJECT_DEAL", "WALK_AWAY")
 IDEA_REPLY_ACTIONS = ("SUBMIT_DEAL", "IGNORE")  # answering an idea floated to everyone
 CHOOSE_ACTIONS = ("ACCEPT_DEAL", "SUBMIT_DEAL", "WALK_AWAY")  # picking among offers for your idea
+# [BATNA-IMPL] Allowed tags for the final take-it-or-leave-it turn after max_turns.
+FINAL_DECISION_ACTIONS = ("ACCEPT_DEAL", "WALK_AWAY")
+
 
 # Recipient used for properties promised in an idea floated to every player (see GameManager locks).
 EVERYONE = "everyone"

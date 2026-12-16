@@ -25,6 +25,7 @@ from actions import (
     BUY_ACTIONS,
     CHOOSE_ACTIONS,
     EVERYONE,
+    FINAL_DECISION_ACTIONS,  # [BATNA-IMPL]
     IDEA_REPLY_ACTIONS,
     OPEN_ACTIONS,
     RESPOND_ACTIONS,
@@ -42,11 +43,13 @@ ALLOWED = {
     "respond": RESPOND_ACTIONS,
     "idea_reply": IDEA_REPLY_ACTIONS,
     "choose": CHOOSE_ACTIONS,
+    "final_decision": FINAL_DECISION_ACTIONS,  # [BATNA-IMPL] take-it-or-leave-it after max_turns
 }
 
 # If a model still gives an invalid reply after the correction, do something harmless.
 FALLBACK = {"buy": "PASS", "open": "PASS", "respond": "REJECT_DEAL",
-            "idea_reply": "IGNORE", "choose": "WALK_AWAY"}
+            "idea_reply": "IGNORE", "choose": "WALK_AWAY",
+            "final_decision": "WALK_AWAY"}  # [BATNA-IMPL]
 
 
 @dataclass
@@ -103,7 +106,12 @@ class NegotiationResult:
     idea_text: str | None = None  # broadcast only: the idea, from the initiator's point of view
     offers: dict = field(default_factory=dict)  # broadcast only: {player: offer from their view}
     participants: list = field(default_factory=list)  # everyone who replied, in order of first reply
-
+    
+    # [BATNA-IMPL] True-BATNA tracking for broadcast rounds & final BATNA reward evaluation
+    broadcast_offer_deltas: dict = field(default_factory=dict)  # {player: proposer's delta for that offer}
+    proposer_batna: float = 0.0
+    batna_eval: dict | None = None
+    
     def to_dict(self):
         return asdict(self)
 
@@ -349,6 +357,9 @@ def _broadcast_round(game, result, proposer, idea_turn, agents):
         if turn.kind == "SUBMIT_DEAL":
             game.lockOffer(player.playerName, proposer.playerName, turn.deal.give_props)
             offers[player.playerName] = (turn.deal.flipped(), turn.talk)
+            # [BATNA-IMPL] Record ground-truth value of each sealed offer for true-BATNA comparison
+            result.broadcast_offer_deltas[player.playerName] = game.dealValueDelta(proposer, turn.deal.flipped())
+
             result.offers[player.playerName] = turn.deal_text
         else:
             ignored.append(player.playerName)
@@ -378,13 +389,18 @@ def _broadcast_round(game, result, proposer, idea_turn, agents):
     chosen = game.getPlayer(turn.target)
     result.responder = chosen.playerName
     if turn.kind == "ACCEPT_DEAL":
+        # [BATNA-IMPL] True BATNA = best competing offer left on the table (or 0.0 if none)
+        competing = [d for n, d in result.broadcast_offer_deltas.items() if n != chosen.playerName]
+        result.proposer_batna = max([0.0] + competing)
         their_offer = offers[chosen.playerName][0].flipped()  # back to the offerer's point of view
-        trade = game.executeTrade(chosen, proposer, their_offer.to_offer_data())
+        trade = game.executeTrade(chosen, proposer, their_offer.to_offer_data(),
+                                  initiatorBatna=0.0, targetBatna=result.proposer_batna)
         if trade:
             result.outcome = "deal"
             result.proposer = chosen.playerName
             result.deal_text = their_offer.to_tag_text(game.board)
             result.trade = trade
+            result.batna_eval = trade.get("batna_eval")  # [BATNA-IMPL]
         else:
             result.outcome = "invalid_deal"
         return None
@@ -458,6 +474,7 @@ def run_negotiation(game, initiator, responder=None, max_turns=6):
                     result.proposer = pending_by
                     result.deal_text = pending.to_tag_text(game.board)
                     result.trade = trade
+                    result.batna_eval = trade.get("batna_eval")  # [BATNA-IMPL]
                 else:
                     result.outcome = "invalid_deal"
                 break
@@ -469,7 +486,15 @@ def run_negotiation(game, initiator, responder=None, max_turns=6):
                 game.lockOffer(speaker.playerName, listener.playerName, turn.deal.give_props)
                 pending, pending_by = turn.deal, speaker.playerName
                 incoming_offer = turn.deal.flipped()
-                incoming_text = _offer_message(game, speaker, turn.talk, incoming_offer)
+                # [BATNA-IMPL] Tell the listener how many negotiation turns remain
+                turns_left = max_turns - (index + 1)
+                turn_note = (
+                    f"\n[Negotiation turn {index + 1} of {max_turns} — {turns_left} turn(s) left.]"
+                    if turns_left > 0
+                    else f"\n[Final offer after {max_turns} turns — you may only [ACCEPT_DEAL] or [WALK_AWAY].]"
+                )
+                incoming_text = _offer_message(game, speaker, turn.talk, incoming_offer) + turn_note
+
                 history = submits.setdefault(speaker.playerName, [])
                 history.append(turn.deal_text)
                 if len(history) >= 3 and len(set(history[-3:])) == 1:
@@ -484,7 +509,35 @@ def run_negotiation(game, initiator, responder=None, max_turns=6):
                 )
             speaker, listener = listener, speaker
         else:
-            result.outcome = "max_turns"
+            # [BATNA-IMPL] If max_turns expires with a pending offer on the table, give the
+            # listener one final take-it-or-leave-it turn ([ACCEPT_DEAL] or [WALK_AWAY]).
+            if pending is not None and listener is not None:
+                final_agent = agents[speaker.playerName]
+                final_turn = get_valid_action(
+                    game, final_agent, speaker, listener, "final_decision",
+                    lambda: final_agent.respond(game, speaker, listener, incoming_text, incoming_offer),
+                    pending, pending_by,
+                )
+                _print_turn(game, final_turn)
+                result.turns.append(final_turn.to_dict())
+                if final_turn.capped:
+                    result.outcome = "call_cap"
+                elif final_turn.kind == "ACCEPT_DEAL":
+                    proposer = game.getPlayer(pending_by)
+                    trade = game.executeTrade(proposer, speaker, pending.to_offer_data())
+                    if trade:
+                        result.outcome = "deal"
+                        result.proposer = pending_by
+                        result.deal_text = pending.to_tag_text(game.board)
+                        result.trade = trade
+                        result.batna_eval = trade.get("batna_eval")
+                    else:
+                        result.outcome = "invalid_deal"
+                else:
+                    result.outcome = "walk_away"
+            else:
+                result.outcome = "max_turns"
+            
     finally:
         for agent in agents.values():
             agent.end_conversation()

@@ -14,6 +14,13 @@ from negotiation import run_negotiation, ask_buy_decision
 # Changing this one constant updates the score, the prompt's bonus table and the winner.
 SET_BONUS_RATE = 0.6
 
+# [BATNA-IMPL] Absolute-truth valuation & BATNA reward parameters.
+PARTIAL_SET_BONUS_RATE = 0.15       # bonus for holding (n-1)/n of a color group (e.g. 2/3 Light Blue)
+MONOPOLY_DENIAL_PENALTY_RATE = 0.25 # penalty fraction of opponent's new set bonus when handing them a monopoly
+LIQUIDITY_BUFFER = 200              # minimum safe cash buffer (matches Income Tax / top base rent)
+LIQUIDITY_PENALTY = 50              # penalty if a trade drops cash below LIQUIDITY_BUFFER
+BATNA_THRESHOLD = 0.4               # tau: minimum bargained ratio (rho) for a deal to count as "good"
+BATNA_PENALTY = 0.5                 # gamma: penalty for accepting a sub-threshold deal (walk-away = 0.0)
 
 class GameManager:
     def __init__(self, playerNames, agents=None, maxNegotiationTurns=6, showThoughts=False,
@@ -34,6 +41,7 @@ class GameManager:
 
         # Properties promised in open offers: {property id: (owner, recipient)}.
         self.locks = {}
+        self.tradeCooldowns = {}  # [BATNA-IMPL] propId -> turnCount when last traded (1-turn cooldown)
 
         self.turnCount = 0
         self.events = []  # short plain-English history, shown to agents
@@ -292,7 +300,92 @@ class GameManager:
         owned = [p for p in player.ownedProperties if p not in deal.give_props] + list(deal.get_props)
         after = self._strategicValueFor(player.cashBalance - deal.give_cash + deal.get_cash, owned)
         return after - before
+    
 
+    # [BATNA-IMPL] Absolute-truth state valuation (includes partial-set progress & liquidity risk)
+    def _truthValueFor(self, cash, ownedIds):
+        owned = set(ownedIds)
+        base = self._strategicValueFor(cash, owned)
+        partial_bonus = 0
+        for group, tiles in self.colorGroups().items():
+            count = sum(1 for t in tiles if t.index in owned)
+            if len(tiles) >= 3 and count == len(tiles) - 1:
+                partial_bonus += int(PARTIAL_SET_BONUS_RATE * sum(t.price for t in tiles))
+        liquidity_pen = LIQUIDITY_PENALTY if cash < LIQUIDITY_BUFFER else 0
+        return base + partial_bonus - liquidity_pen
+
+    def evaluateStateTruth(self, player):
+        """[BATNA-IMPL] Objective state value: score + partial-set progress - liquidity risk."""
+        return self._truthValueFor(player.cashBalance, player.ownedProperties)
+
+    @staticmethod
+    def computeBatnaReward(delta, jointSurplus, batnaValue=0.0, tau=BATNA_THRESHOLD, gamma=BATNA_PENALTY):
+        """[BATNA-IMPL] BATNA-aware threshold reward: rho if rho >= tau and net_gain > 0, else -gamma.
+        Walk-away / no-deal is scored 0.0 externally.
+        """
+        net_gain = delta - batnaValue
+        if jointSurplus > 0:
+            rho = max(-1.0, min(1.0, net_gain / jointSurplus))
+        else:
+            rho = 0.0 if net_gain >= 0 else -1.0
+        reward = round(rho, 4) if (net_gain > 0 and rho >= tau) else -gamma
+        return round(rho, 4), reward
+
+    def evaluateDeal(self, initiator, target, offerData, initiatorBatna=0.0, targetBatna=0.0):
+        """[BATNA-IMPL] Compute absolute-truth deltas, joint surplus, rho, and BATNA rewards BEFORE executing."""
+        initPreScore = self.calculateStrategicValue(initiator)
+        targPreScore = self.calculateStrategicValue(target)
+        initPreTruth = self.evaluateStateTruth(initiator)
+        targPreTruth = self.evaluateStateTruth(target)
+        initPreSet = self.calculateSetBonus(initiator)
+        targPreSet = self.calculateSetBonus(target)
+
+        initPostOwned = [p for p in initiator.ownedProperties if p not in offerData["giveProps"]] + list(offerData["receiveProps"])
+        targPostOwned = [p for p in target.ownedProperties if p not in offerData["receiveProps"]] + list(offerData["giveProps"])
+        initPostCash = initiator.cashBalance - offerData["giveCash"] + offerData["receiveCash"]
+        targPostCash = target.cashBalance - offerData["receiveCash"] + offerData["giveCash"]
+
+        initPostScore = self._strategicValueFor(initPostCash, initPostOwned)
+        targPostScore = self._strategicValueFor(targPostCash, targPostOwned)
+        initPostTruth = self._truthValueFor(initPostCash, initPostOwned)
+        targPostTruth = self._truthValueFor(targPostCash, targPostOwned)
+        initPostSet = self._setBonusFor(initPostOwned)
+        targPostSet = self._setBonusFor(targPostOwned)
+
+        # Monopoly-denial adjustment: penalize handing the opponent a brand-new complete set
+        targNewSetGain = max(0, targPostSet - targPreSet)
+        initNewSetGain = max(0, initPostSet - initPreSet)
+        initTruthDelta = (initPostTruth - initPreTruth) - int(MONOPOLY_DENIAL_PENALTY_RATE * targNewSetGain)
+        targTruthDelta = (targPostTruth - targPreTruth) - int(MONOPOLY_DENIAL_PENALTY_RATE * initNewSetGain)
+
+        initScoreDelta = initPostScore - initPreScore
+        targScoreDelta = targPostScore - targPreScore
+        jointSurplus = initScoreDelta + targScoreDelta
+
+        initRho, initReward = self.computeBatnaReward(initTruthDelta, jointSurplus, batnaValue=initiatorBatna)
+        targRho, targReward = self.computeBatnaReward(targTruthDelta, jointSurplus, batnaValue=targetBatna)
+
+        return {
+            "initiator": initiator.playerName,
+            "target": target.playerName,
+            "initiator_score_delta": initScoreDelta,
+            "target_score_delta": targScoreDelta,
+            "joint_surplus": jointSurplus,
+            "initiator_truth_delta": initTruthDelta,
+            "target_truth_delta": targTruthDelta,
+            "initiator_batna": initiatorBatna,
+            "target_batna": targetBatna,
+            "initiator_rho": initRho,
+            "target_rho": targRho,
+            "initiator_reward": initReward,
+            "target_reward": targReward,
+            "initiator_handed_monopoly": targNewSetGain > 0,
+            "target_handed_monopoly": initNewSetGain > 0,
+            "initiator_liquidity_risk": initPostCash < LIQUIDITY_BUFFER,
+            "target_liquidity_risk": targPostCash < LIQUIDITY_BUFFER,
+        }
+
+    
     # ----------------------------------------------------------------- trades
     def tradePartners(self, player):
         """Players `player` may negotiate with: still in the game and controlled by an agent."""
@@ -319,6 +412,10 @@ class GameManager:
                 return f"You do not own {tile.name}, so you cannot offer it in give=[...]."
             if tile.houseCount > 0:
                 return f"{tile.name} has houses and cannot be traded."
+            # [BATNA-IMPL] 1-turn cooldown to prevent property churning
+            if self.turnCount > 0 and self.tradeCooldowns.get(propId) == self.turnCount - 1:
+                return f"{tile.name} was just traded last turn and is on a 1-turn cooldown."
+            
         if deal.give_cash > proposer.cashBalance:
             return f"You only have ${proposer.cashBalance}, not ${deal.give_cash}."
         if not deal.get_props and not deal.get_cash:
@@ -415,6 +512,10 @@ class GameManager:
                         f"give=[...] must list properties {initiator.playerName} owns.")
             if tile.houseCount > 0:
                 return f"{tile.name} has houses and cannot be traded."
+            # [BATNA-IMPL] 1-turn cooldown to prevent property churning
+            if self.turnCount > 0 and self.tradeCooldowns.get(propId) == self.turnCount - 1:
+                return f"{tile.name} was just traded last turn and is on a 1-turn cooldown."
+            
         for propId in recvProps:
             tile = self.board.getTile(propId)
             if not isinstance(tile, PropertyTile) or propId not in target.ownedProperties:
@@ -431,6 +532,10 @@ class GameManager:
                         f"get=[...] must list properties {target.playerName} owns.")
             if tile.houseCount > 0:
                 return f"{tile.name} has houses and cannot be traded."
+            # [BATNA-IMPL] 1-turn cooldown to prevent property churning
+            if self.turnCount > 0 and self.tradeCooldowns.get(propId) == self.turnCount - 1:
+                return f"{tile.name} was just traded last turn and is on a 1-turn cooldown."
+            
         if offerData["giveCash"] > initiator.cashBalance:
             return f"{initiator.playerName} only has ${initiator.cashBalance}, not ${offerData['giveCash']}."
         if offerData["receiveCash"] > target.cashBalance:
@@ -460,12 +565,16 @@ class GameManager:
             raise RuntimeError(f"{payer.playerName} cannot pay ${amount} (has ${payer.cashBalance}).")
         payee.addFunds(amount)
 
-    def executeTrade(self, initiator, target, offerData):
+    #[BATNA-IMPL] function signature changed to include initiatorBatna and targetBatna
+    def executeTrade(self, initiator, target, offerData, initiatorBatna=0.0, targetBatna=0.0):
         """Run a trade if it is legal. Returns a dict of results, or None if it was refused."""
         problem = self.validateTrade(initiator, target, offerData)
         if problem:
             print(f"  -> TRADE REFUSED: {problem}")
             return None
+
+        # [BATNA-IMPL] Compute absolute-truth & BATNA reward evaluation before mutating state
+        batnaEval = self.evaluateDeal(initiator, target, offerData, initiatorBatna=initiatorBatna, targetBatna=targetBatna)
 
         # 1. Snapshot pre-trade values (BATNA baseline)
         initiatorPreEquity = self.calculateEquity(initiator)
@@ -490,6 +599,11 @@ class GameManager:
             initiator.addProperty(propId)
             self.board.getTile(propId).ownerId = initiator.playerName
 
+        # [BATNA-IMPL] Mark traded properties with 1-turn cooldown
+        if self.turnCount > 0:
+            for propId in offerData["giveProps"] + offerData["receiveProps"]:
+                self.tradeCooldowns[propId] = self.turnCount
+
         print("  -> ACTION: Trade Accepted and Executed.")
         # Say exactly what changed hands: agents read these events, and a vague "completed a
         # trade" left them unsure who owned what (seen in live runs).
@@ -509,6 +623,10 @@ class GameManager:
         print(f"     {target.playerName} Equity Shift: ${targetPreEquity} -> ${targetPostEquity} (Delta: ${targetPostEquity - targetPreEquity})")
         print(f"     Strategic value (with set bonus): {initiator.playerName} {initiatorPostStrategic - initiatorPreStrategic:+d}, "
               f"{target.playerName} {targetPostStrategic - targetPreStrategic:+d}")
+        # [BATNA-IMPL] Print BATNA reward & bargained ratio (rho)
+        print(f"     BATNA Reward (tau={BATNA_THRESHOLD}, gamma={BATNA_PENALTY}): "
+              f"{initiator.playerName} rho={batnaEval['initiator_rho']} -> R={batnaEval['initiator_reward']:+.2f}, "
+              f"{target.playerName} rho={batnaEval['target_rho']} -> R={batnaEval['target_reward']:+.2f}")
 
         return {
             "initiator": initiator.playerName,
@@ -517,6 +635,7 @@ class GameManager:
             "target_equity_delta": targetPostEquity - targetPreEquity,
             "initiator_strategic_delta": initiatorPostStrategic - initiatorPreStrategic,
             "target_strategic_delta": targetPostStrategic - targetPreStrategic,
+            "batna_eval": batnaEval, # [BATNA-IMPL] full BATNA & absolute-truth evaluation
         }
 
     # ------------------------------------------------------------ negotiation
